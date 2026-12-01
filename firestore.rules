@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// TEMPORARY rules for the CRUD assignment.
+// Anyone can read routes. Writes are allowed only if the data is valid and
+// only until the date below. When Sign up / Log in is built, replace
+// "request.time < ..." with "request.auth != null" (and check the author).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidRoute(d) {
+      return d.keys().hasAll(['name', 'fare', 'path', 'createdAt'])
+        && d.name is string && d.name.size() >= 3 && d.name.size() <= 60
+        && d.fare is number && d.fare > 0 && d.fare <= 500
+        && d.path is string && d.path.size() > 0;
+    }
+
+    function stillOpen() {
+      return request.time < timestamp.date(2027, 3, 31);
+    }
+
+    match /routes/{routeId} {
+      allow read: if true;
+      allow create, update: if isValidRoute(request.resource.data) && stillOpen();
+      allow delete: if stillOpen();
+    }
+  }
+}

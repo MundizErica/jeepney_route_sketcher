@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "878172180963",
+    "project_id": "jeepney-route-sketcher",
+    "storage_bucket": "jeepney-route-sketcher.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:878172180963:android:aef427877c898470b050d6",
+        "android_client_info": {
+          "package_name": "com.yourname.jeepney_route_sketcher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArYZTTsQ32eYLX2--67m1Ml0bR7injPBM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
