@@ -15,7 +15,7 @@ class DrawScreen extends ConsumerWidget {
   const DrawScreen({super.key});
 
   // Davao City.
-  static final LatLng _center = LatLng(7.0731, 125.6128);
+  static const LatLng _center = LatLng(7.0731, 125.6128);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,7 +68,7 @@ class DrawScreen extends ConsumerWidget {
                       ],
                     ),
                     // OpenStreetMap requires this credit on the map.
-                    RichAttributionWidget(
+                    const RichAttributionWidget(
                       attributions: [
                         TextSourceAttribution('OpenStreetMap contributors'),
                       ],

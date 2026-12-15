@@ -17,6 +17,8 @@ class RouteModel {
     this.vehicleType = 'Traditional',
     this.area = 'Metro Manila',
     this.fare = 13,
+    this.authorId = '',
+    this.authorName = '',
     DateTime? updatedAt,
   }) : updatedAt = updatedAt ?? createdAt;
 
@@ -26,6 +28,10 @@ class RouteModel {
   final String vehicleType;
   final String area;
   final double fare;
+
+  /// The user who added the route. Only this user can edit or delete it.
+  final String authorId;
+  final String authorName;
   final List<LatLng> path;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -47,6 +53,8 @@ class RouteModel {
     String? vehicleType,
     String? area,
     double? fare,
+    String? authorId,
+    String? authorName,
     List<LatLng>? path,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -58,6 +66,8 @@ class RouteModel {
       vehicleType: vehicleType ?? this.vehicleType,
       area: area ?? this.area,
       fare: fare ?? this.fare,
+      authorId: authorId ?? this.authorId,
+      authorName: authorName ?? this.authorName,
       path: path ?? this.path,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -71,6 +81,8 @@ class RouteModel {
         'vehicleType': vehicleType,
         'area': area,
         'fare': fare,
+        'authorId': authorId,
+        'authorName': authorName,
         'path': PolylineCodec.encode(path),
         'distanceKm': double.parse(distanceKm.toStringAsFixed(2)),
         'createdAt': createdAt.toIso8601String(),
@@ -87,6 +99,8 @@ class RouteModel {
       vehicleType: map['vehicleType'] as String? ?? vehicleTypes.first,
       area: map['area'] as String? ?? areas.first,
       fare: (map['fare'] as num? ?? 0).toDouble(),
+      authorId: map['authorId'] as String? ?? '',
+      authorName: map['authorName'] as String? ?? '',
       path: PolylineCodec.decode(map['path'] as String? ?? ''),
       createdAt: created,
       updatedAt: DateTime.tryParse(map['updatedAt'] as String? ?? '') ?? created,

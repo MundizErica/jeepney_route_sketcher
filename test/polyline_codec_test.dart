@@ -6,9 +6,9 @@ void main() {
   group('PolylineCodec', () {
     // Example from Google's published polyline format documentation.
     final points = [
-      LatLng(38.5, -120.2),
-      LatLng(40.7, -120.95),
-      LatLng(43.252, -126.453),
+      const LatLng(38.5, -120.2),
+      const LatLng(40.7, -120.95),
+      const LatLng(43.252, -126.453),
     ];
     const encoded = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
 
@@ -32,9 +32,9 @@ void main() {
 
     test('round trip keeps a Metro Manila route', () {
       final route = [
-        LatLng(14.6195, 121.0529),
-        LatLng(14.6091, 121.0223),
-        LatLng(14.5995, 120.9842),
+        const LatLng(14.6195, 121.0529),
+        const LatLng(14.6091, 121.0223),
+        const LatLng(14.5995, 120.9842),
       ];
       final back = PolylineCodec.decode(PolylineCodec.encode(route));
       expect(back, hasLength(3));

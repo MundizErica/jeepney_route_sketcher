@@ -20,9 +20,9 @@ void main() {
   });
 
   test('adding points updates distance and allows continuing', () {
-    vm().addPoint(LatLng(14.6195, 121.0529)); // Cubao
+    vm().addPoint(const LatLng(14.6195, 121.0529)); // Cubao
     expect(state().canContinue, isFalse);
-    vm().addPoint(LatLng(14.5995, 120.9842)); // Quiapo
+    vm().addPoint(const LatLng(14.5995, 120.9842)); // Quiapo
     expect(state().points, hasLength(2));
     expect(state().canContinue, isTrue);
     expect(state().distanceKm, greaterThan(5));
@@ -30,8 +30,8 @@ void main() {
   });
 
   test('undo removes the last point and clear removes all', () {
-    vm().addPoint(LatLng(14.6, 121.0));
-    vm().addPoint(LatLng(14.61, 121.01));
+    vm().addPoint(const LatLng(14.6, 121.0));
+    vm().addPoint(const LatLng(14.61, 121.01));
     vm().undo();
     expect(state().points, hasLength(1));
     vm().clear();

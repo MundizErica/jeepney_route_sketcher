@@ -1,27 +1,154 @@
 rules_version = '2';
 
-// TEMPORARY rules for the CRUD assignment.
-// Anyone can read routes. Writes are allowed only if the data is valid and
-// only until the date below. When Sign up / Log in is built, replace
-// "request.time < ..." with "request.auth != null" (and check the author).
+// Rules for Jeepney Route Sketcher.
+//  - Anyone can read routes.
+//  - Only a logged-in user can add a route, and the route must say who added it.
+//  - Only the person who added a route can change or delete it.
+//  - The data must be valid (name, fare, path).
+//  - Saved routes are private: each user can only use their own.
+//  - Each user has a private privacy-consent record.
+//  - Anyone logged in can verify a route (not their own) or send its owner a note.
+//  - Anyone logged in can report a route (not their own) or send feedback.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isValidRoute(d) {
-      return d.keys().hasAll(['name', 'fare', 'path', 'createdAt'])
-        && d.name is string && d.name.size() >= 3 && d.name.size() <= 60
-        && d.fare is number && d.fare > 0 && d.fare <= 500
-        && d.path is string && d.path.size() > 0;
+    // A moderator has a document admins/{their uid}. Only you can create it,
+    // by hand, in the Firebase console.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    function stillOpen() {
-      return request.time < timestamp.date(2027, 3, 31);
+    function isValidRoute(d) {
+      return d.keys().hasAll(['name', 'fare', 'path', 'createdAt', 'authorId'])
+        && d.name is string && d.name.size() >= 3 && d.name.size() <= 60
+        && d.fare is number && d.fare > 0 && d.fare <= 500
+        && d.path is string && d.path.size() > 0
+        && d.authorId is string;
     }
 
     match /routes/{routeId} {
       allow read: if true;
-      allow create, update: if isValidRoute(request.resource.data) && stillOpen();
-      allow delete: if stillOpen();
+
+      allow create: if request.auth != null
+        && isValidRoute(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.authorId == request.auth.uid
+        && isValidRoute(request.resource.data)
+        && request.resource.data.authorId == resource.data.authorId;
+
+      // The person who added it, or a moderator, can delete a route.
+      allow delete: if request.auth != null
+        && (resource.data.authorId == request.auth.uid || isAdmin());
+    }
+
+    // The moderator list. A user can only check their own entry.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Verifications: "I rode this route and it is still correct".
+    // One per rider and route. You cannot verify your own route.
+    match /verifications/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['routeId', 'uid', 'verifiedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.routeId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/routes/$(request.resource.data.routeId)).data.authorId != request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Suggestions: a note from a rider to the person who added the route.
+    // Only that person, and the rider who wrote it, can read it.
+    match /suggestions/{id} {
+      allow read: if request.auth != null
+        && (resource.data.authorId == request.auth.uid
+            || resource.data.routeOwnerId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+             'routeId', 'routeOwnerId', 'authorId', 'authorName',
+             'type', 'message', 'createdAt', 'status'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.type in ['wrong_fare', 'wrong_path', 'closed', 'other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 300
+        && request.resource.data.status == 'open'
+        && request.resource.data.routeOwnerId
+             == get(/databases/$(database)/documents/routes/$(request.resource.data.routeId)).data.authorId
+        && request.resource.data.routeOwnerId != request.auth.uid;
+      // The route's owner can mark a note as done or open again.
+      // Nothing else in the note can be changed.
+      allow update: if request.auth != null
+        && resource.data.routeOwnerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'done'];
+      // The rider who wrote it, or the route's owner, can delete it.
+      allow delete: if request.auth != null
+        && (resource.data.authorId == request.auth.uid
+            || resource.data.routeOwnerId == request.auth.uid);
+    }
+
+    // Reports: a rider asks a moderator to check a route.
+    // The rider can read or take back their own report. Moderators can read all.
+    match /reports/{id} {
+      allow read: if request.auth != null
+        && (resource.data.reporterId == request.auth.uid || isAdmin());
+      allow delete: if request.auth != null
+        && resource.data.reporterId == request.auth.uid;
+      // A moderator can mark a report checked. Nothing else can change.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'dismissed', 'resolved'];
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+             'routeId', 'routeName', 'reporterId', 'reporterName',
+             'reason', 'details', 'createdAt', 'status'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason in
+             ['fake', 'wrong_info', 'unsafe', 'offensive', 'other']
+        && request.resource.data.details is string
+        && request.resource.data.details.size() <= 300
+        && request.resource.data.routeName is string
+        && request.resource.data.routeName.size() <= 60
+        && request.resource.data.status == 'open'
+        && get(/databases/$(database)/documents/routes/$(request.resource.data.routeId)).data.authorId != request.auth.uid;
+    }
+
+    // Feedback about the app. Each user can only see and remove their own.
+    match /feedback/{id} {
+      allow read, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'name', 'category', 'message', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.category in ['bug', 'idea', 'other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 500;
+    }
+
+    // Privacy consent: one record per user, only that user can touch it.
+    match /consents/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['version', 'acceptedAt'])
+        && request.resource.data.version is string
+        && request.resource.data.version.size() <= 20;
+    }
+
+    // Saved routes: users/{uid}/saved/{routeId}.
+    // Each user can only read and change their own saved routes.
+    match /users/{uid}/saved/{routeId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['savedAt']);
     }
   }
 }

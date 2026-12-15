@@ -11,9 +11,9 @@ void main() {
     area: 'Metro Manila',
     fare: 15.5,
     path: [
-      LatLng(14.6195, 121.0529),
-      LatLng(14.6091, 121.0223),
-      LatLng(14.5995, 120.9842),
+      const LatLng(14.6195, 121.0529),
+      const LatLng(14.6091, 121.0223),
+      const LatLng(14.5995, 120.9842),
     ],
     createdAt: DateTime.utc(2026, 11, 29, 8),
   );

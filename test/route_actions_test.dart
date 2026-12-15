@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeepney_route_sketcher/core/errors/app_exceptions.dart';
+import 'package:jeepney_route_sketcher/features/auth/model/app_user.dart';
+import 'package:jeepney_route_sketcher/features/auth/model/auth_repository.dart';
+import 'package:jeepney_route_sketcher/features/auth/view_model/auth_providers.dart';
 import 'package:jeepney_route_sketcher/features/routes/model/route_model.dart';
 import 'package:jeepney_route_sketcher/features/routes/model/route_repository.dart';
 import 'package:jeepney_route_sketcher/features/routes/view_model/route_actions_view_model.dart';
@@ -20,14 +23,27 @@ class _FailingRepository implements RouteRepository {
   @override
   Future<void> delete(String id) =>
       throw const RouteRepositoryException('Cannot reach the server.');
+  @override
+  Future<void> deleteByAuthor(String authorId) =>
+      throw const RouteRepositoryException('Cannot reach the server.');
+  @override
+  Future<void> renameAuthor(String authorId, String newName) =>
+      throw const RouteRepositoryException('Cannot reach the server.');
 }
 
 void main() {
-  final path = [LatLng(14.6195, 121.0529), LatLng(14.5995, 120.9842)];
+  final path = [const LatLng(14.6195, 121.0529), const LatLng(14.5995, 120.9842)];
 
-  ProviderContainer makeContainer(RouteRepository repo) {
+  const erica = AppUser(uid: 'u1', email: 'erica@example.com', displayName: 'Erica');
+
+  ProviderContainer makeContainer(RouteRepository repo, {bool loggedIn = true}) {
     final c = ProviderContainer(
-      overrides: [routeRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        routeRepositoryProvider.overrideWithValue(repo),
+        authRepositoryProvider.overrideWithValue(
+          InMemoryAuthRepository(signedIn: loggedIn ? erica : null),
+        ),
+      ],
     );
     addTearDown(c.dispose);
     return c;
@@ -65,6 +81,13 @@ void main() {
       expect(container.read(routeActionsProvider).error, isNull);
     });
 
+    test('CREATE saves who added the route', () async {
+      await createValid();
+      final saved = (await all(repo)).first;
+      expect(saved.authorId, 'u1');
+      expect(saved.authorName, 'Erica');
+    });
+
     test('CREATE with invalid input fails and saves nothing', () async {
       final ok = await actions.create(
         name: '',
@@ -86,7 +109,7 @@ void main() {
         vehicleType: 'Modern',
         area: 'Metro Manila',
         fareText: '15',
-        path: [LatLng(14.6, 121.0)],
+        path: [const LatLng(14.6, 121.0)],
       );
       expect(ok, isFalse);
       expect(await all(repo), isEmpty);
@@ -168,6 +191,25 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await sub.cancel();
       expect(lengths, [0, 1, 0]);
+    });
+  });
+
+  group('without a login', () {
+    test('CREATE is refused and nothing is saved', () async {
+      final repo = InMemoryRouteRepository();
+      final container = makeContainer(repo, loggedIn: false);
+      final ok = await container.read(routeActionsProvider.notifier).create(
+            name: 'Test route',
+            code: '',
+            vehicleType: 'Modern',
+            area: 'Metro Manila',
+            fareText: '15',
+            path: path,
+          );
+      expect(ok, isFalse);
+      expect(container.read(routeActionsProvider).error,
+          'Please log in to add a route.');
+      expect(await all(repo), isEmpty);
     });
   });
 

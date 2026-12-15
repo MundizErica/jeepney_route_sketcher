@@ -22,12 +22,19 @@ abstract class RouteRepository {
 
   /// Removes a route.
   Future<void> delete(String id);
+
+  /// Removes every route added by this user (used when deleting an account).
+  Future<void> deleteByAuthor(String authorId);
+
+  /// Changes the "Added by" name on every route of this user.
+  Future<void> renameAuthor(String authorId, String newName);
 }
 
 /// Storage in memory. Used by the unit tests, and as a fallback when
 /// Firebase is not set up yet. It stores the same map shape as Firestore.
 class InMemoryRouteRepository implements RouteRepository {
   final Map<String, Map<String, Object?>> _docs = {};
+  int _nextId = 1;
   final StreamController<List<RouteModel>> _changes =
       StreamController<List<RouteModel>>.broadcast();
 
@@ -42,8 +49,8 @@ class InMemoryRouteRepository implements RouteRepository {
 
   @override
   Future<RouteModel> create(RouteModel route) async {
-    final saved =
-        route.copyWith(id: DateTime.now().microsecondsSinceEpoch.toString());
+    // A counter, so two routes created at the same moment never share an id.
+    final saved = route.copyWith(id: 'local-${_nextId++}');
     _docs[saved.id] = saved.toMap();
     _notify();
     return saved;
@@ -68,6 +75,20 @@ class InMemoryRouteRepository implements RouteRepository {
   @override
   Future<void> delete(String id) async {
     _docs.remove(id);
+    _notify();
+  }
+
+  @override
+  Future<void> deleteByAuthor(String authorId) async {
+    _docs.removeWhere((_, data) => data['authorId'] == authorId);
+    _notify();
+  }
+
+  @override
+  Future<void> renameAuthor(String authorId, String newName) async {
+    for (final data in _docs.values) {
+      if (data['authorId'] == authorId) data['authorName'] = newName;
+    }
     _notify();
   }
 }

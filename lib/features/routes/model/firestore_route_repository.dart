@@ -67,6 +67,52 @@ class FirestoreRouteRepository implements RouteRepository {
     }
   }
 
+  // ---- DELETE ALL OF ONE USER'S ROUTES ----
+  @override
+  Future<void> deleteByAuthor(String authorId) async {
+    try {
+      final snapshot = await _routes
+          .where('authorId', isEqualTo: authorId)
+          .get()
+          .timeout(_timeout);
+      await _commitInChunks(snapshot.docs, (batch, ref) => batch.delete(ref));
+    } catch (error) {
+      throw RouteRepositoryException(_friendly(error));
+    }
+  }
+
+  // ---- CHANGE THE "ADDED BY" NAME ----
+  @override
+  Future<void> renameAuthor(String authorId, String newName) async {
+    try {
+      final snapshot = await _routes
+          .where('authorId', isEqualTo: authorId)
+          .get()
+          .timeout(_timeout);
+      await _commitInChunks(
+        snapshot.docs,
+        (batch, ref) => batch.update(ref, {'authorName': newName}),
+      );
+    } catch (error) {
+      throw RouteRepositoryException(_friendly(error));
+    }
+  }
+
+  /// A Firestore batch can hold 500 writes, so big lists are split up.
+  Future<void> _commitInChunks(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+    void Function(WriteBatch batch, DocumentReference<Map<String, dynamic>> ref)
+        apply,
+  ) async {
+    for (var i = 0; i < docs.length; i += 400) {
+      final batch = _db.batch();
+      for (final doc in docs.skip(i).take(400)) {
+        apply(batch, doc.reference);
+      }
+      await batch.commit().timeout(_timeout);
+    }
+  }
+
   /// Turns a technical error into a message a user can understand.
   String _friendly(Object error) {
     if (error is TimeoutException) {

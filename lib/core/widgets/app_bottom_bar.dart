@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The bottom tabs shared by Home, Routes and Search.
+/// The bottom tabs shared by Home, Routes, Search and Profile.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({super.key, required this.current});
 
-  /// 0 = Home, 1 = Routes, 2 = Search.
+  /// 0 = Home, 1 = Routes, 2 = Search, 3 = Profile.
   final int current;
 
-  static const _paths = ['/home', '/routes', '/search'];
+  static const _paths = ['/home', '/routes', '/search', '/profile'];
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +32,11 @@ class AppBottomBar extends StatelessWidget {
           icon: Icon(Icons.search),
           selectedIcon: Icon(Icons.search),
           label: 'Search',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
+          label: 'Profile',
         ),
       ],
     );

@@ -59,8 +59,19 @@ class WelcomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             FilledButton(
-              onPressed: () => context.go('/home'),
-              child: const Text('Get started'),
+              onPressed: () => context.go('/sign-up'),
+              child: const Text('Create an account'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () => context.go('/log-in'),
+              child: const Text('Log in'),
             ),
             const SizedBox(height: 8),
             TextButton(

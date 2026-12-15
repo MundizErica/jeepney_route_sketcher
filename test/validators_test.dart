@@ -3,6 +3,32 @@ import 'package:jeepney_route_sketcher/core/utils/validators.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() {
+  group('AuthValidators', () {
+    test('email', () {
+      expect(AuthValidators.email(''), isNotNull);
+      expect(AuthValidators.email('abc'), isNotNull);
+      expect(AuthValidators.email('a@b'), isNotNull);
+      expect(AuthValidators.email('erica@example.com'), isNull);
+    });
+    test('password needs 8 characters with letters and numbers', () {
+      expect(AuthValidators.password(''), isNotNull);
+      expect(AuthValidators.password('abc123'), isNotNull);
+      expect(AuthValidators.password('abcdefgh'), isNotNull);
+      expect(AuthValidators.password('12345678'), isNotNull);
+      expect(AuthValidators.password('abcd1234'), isNull);
+    });
+    test('confirm must match', () {
+      expect(AuthValidators.confirm('abcd1234', ''), isNotNull);
+      expect(AuthValidators.confirm('abcd1234', 'abcd12345'), isNotNull);
+      expect(AuthValidators.confirm('abcd1234', 'abcd1234'), isNull);
+    });
+    test('name', () {
+      expect(AuthValidators.name(' '), isNotNull);
+      expect(AuthValidators.name('E'), isNotNull);
+      expect(AuthValidators.name('Erica Mae'), isNull);
+    });
+  });
+
   group('name', () {
     test('rejects empty, too short and too long', () {
       expect(RouteValidators.name(null), isNotNull);
@@ -38,12 +64,24 @@ void main() {
     });
   });
 
+  group('path length', () {
+    test('rejects a route that is far too long', () {
+      // Davao to Manila is about 950 km.
+      final tooLong = [const LatLng(7.0731, 125.6128), const LatLng(14.6, 121.0)];
+      expect(RouteValidators.path(tooLong), contains('km long'));
+    });
+    test('accepts a normal city route', () {
+      final normal = [const LatLng(7.0731, 125.6128), const LatLng(7.09, 125.62)];
+      expect(RouteValidators.path(normal), isNull);
+    });
+  });
+
   group('path', () {
     test('needs at least 2 points', () {
       expect(RouteValidators.path([]), isNotNull);
-      expect(RouteValidators.path([LatLng(14.6, 121.0)]), isNotNull);
+      expect(RouteValidators.path([const LatLng(14.6, 121.0)]), isNotNull);
       expect(
-        RouteValidators.path([LatLng(14.6, 121.0), LatLng(14.61, 121.01)]),
+        RouteValidators.path([const LatLng(14.6, 121.0), const LatLng(14.61, 121.01)]),
         isNull,
       );
     });

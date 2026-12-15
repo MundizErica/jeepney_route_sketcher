@@ -17,6 +17,7 @@ dependencies:
   # If pub get complains, run: flutter pub add firebase_core cloud_firestore
   firebase_core: any
   cloud_firestore: any
+  firebase_auth: ^7.1.0
 
 dev_dependencies:
   flutter_test:

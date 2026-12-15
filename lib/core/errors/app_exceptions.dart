@@ -16,3 +16,13 @@ class RouteRepositoryException implements Exception {
   @override
   String toString() => message;
 }
+
+/// Thrown when sign up, log in or password reset fails.
+/// The message is safe to show to the user.
+class AuthException implements Exception {
+  const AuthException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}

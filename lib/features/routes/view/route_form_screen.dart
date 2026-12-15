@@ -152,7 +152,7 @@ class _RouteFormScreenState extends ConsumerState<RouteFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _vehicleType,
+                      initialValue: _vehicleType,
                       decoration: const InputDecoration(
                         labelText: 'Vehicle type',
                         border: OutlineInputBorder(),
@@ -165,7 +165,7 @@ class _RouteFormScreenState extends ConsumerState<RouteFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _area,
+                      initialValue: _area,
                       decoration: const InputDecoration(
                         labelText: 'Area',
                         border: OutlineInputBorder(),

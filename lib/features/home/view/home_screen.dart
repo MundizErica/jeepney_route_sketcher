@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/app_bottom_bar.dart';
 import '../../../core/widgets/firebase_warning.dart';
+import '../../auth/view_model/auth_providers.dart';
+import '../../auth/view_model/auth_view_model.dart';
+import '../../review/view_model/review_providers.dart';
 import '../../routes/model/route_model.dart';
 import '../../routes/view/route_card.dart';
 import '../../routes/view_model/route_providers.dart';
@@ -18,6 +21,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final routes = ref.watch(routesStreamProvider);
     final firebaseError = ref.watch(firebaseErrorProvider);
+    final user = ref.watch(currentUserProvider);
+    final openNotes = ref.watch(openInboxCountProvider);
 
     return Scaffold(
       bottomNavigationBar: const AppBottomBar(current: 0),
@@ -36,6 +41,34 @@ class HomeScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
                 children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Hi, ${user?.shownName ?? 'rider'}',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Notifications',
+                        onPressed: () => context.push('/notifications'),
+                        icon: Badge(
+                          isLabelVisible: openNotes > 0,
+                          label: Text('$openNotes'),
+                          child: const Icon(Icons.notifications_none),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Log out',
+                        onPressed: () =>
+                            ref.read(authViewModelProvider.notifier).logOut(),
+                        icon: const Icon(Icons.logout),
+                      ),
+                    ],
+                  ),
                   Text(
                     'Where to today?',
                     style: Theme.of(context)

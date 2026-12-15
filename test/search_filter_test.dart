@@ -10,7 +10,7 @@ RouteModel _route(String name, String vehicle, String area, {String code = ''}) 
     code: code,
     vehicleType: vehicle,
     area: area,
-    path: [LatLng(14.6, 121.0), LatLng(14.61, 121.01)],
+    path: [const LatLng(14.6, 121.0), const LatLng(14.61, 121.01)],
     createdAt: DateTime.utc(2026, 12, 1),
   );
 }

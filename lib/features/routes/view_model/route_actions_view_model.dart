@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/errors/app_exceptions.dart';
 import '../../../core/utils/validators.dart';
+import '../../auth/view_model/auth_providers.dart';
 import '../model/route_model.dart';
 import 'route_providers.dart';
 
@@ -32,6 +33,10 @@ class RouteActionsViewModel extends Notifier<RouteActionsState> {
   }) {
     return _run(() async {
       _validate(name: name, code: code, fareText: fareText, path: path);
+      final user = ref.read(authRepositoryProvider).currentUser;
+      if (user == null) {
+        throw const RouteValidationException('Please log in to add a route.');
+      }
       final now = DateTime.now();
       await ref.read(routeRepositoryProvider).create(
             RouteModel(
@@ -41,6 +46,8 @@ class RouteActionsViewModel extends Notifier<RouteActionsState> {
               vehicleType: vehicleType,
               area: area,
               fare: double.parse(fareText.trim()),
+              authorId: user.uid,
+              authorName: user.shownName,
               path: path,
               createdAt: now,
             ),
@@ -58,8 +65,8 @@ class RouteActionsViewModel extends Notifier<RouteActionsState> {
     required String fareText,
   }) {
     return _run(() async {
-      _validate(
-          name: name, code: code, fareText: fareText, path: original.path);
+      // The path is not checked again here. It does not change on update.
+      _validate(name: name, code: code, fareText: fareText);
       await ref.read(routeRepositoryProvider).update(
             original.copyWith(
               name: name.trim(),
@@ -82,12 +89,12 @@ class RouteActionsViewModel extends Notifier<RouteActionsState> {
     required String name,
     required String code,
     required String fareText,
-    required List<LatLng> path,
+    List<LatLng>? path,
   }) {
     final problem = RouteValidators.name(name) ??
         RouteValidators.code(code) ??
         RouteValidators.fare(fareText) ??
-        RouteValidators.path(path);
+        (path == null ? null : RouteValidators.path(path));
     if (problem != null) throw RouteValidationException(problem);
   }
 
